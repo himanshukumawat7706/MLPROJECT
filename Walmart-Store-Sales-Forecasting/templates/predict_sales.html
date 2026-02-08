@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Predictor - Walmart Store Sales Forecasting</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="{{ url_for('static', filename='modern-ui.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+</head>
+<body class="scroll-container">
+    <!-- Modern Navigation -->
+    <nav class="navbar-modern navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('profile') }}">
+                <i class="fas fa-chart-line me-2"></i>Walmart Sales Forecasting
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav ms-auto">
+                    <a class="nav-link" href="{{ url_for('home') }}">
+                        <i class="fas fa-home me-1"></i>Home
+                    </a>
+                    <a class="nav-link" href="{{ url_for('profile') }}">
+                        <i class="fas fa-user me-1"></i>Profile
+                    </a>
+                    <a class="nav-link" href="{{ url_for('trend_dashboard') }}">
+                        <i class="fas fa-chart-line me-1"></i>Trends
+                    </a>
+                    <a class="nav-link" href="{{ url_for('compare_dashboard') }}">
+                        <i class="fas fa-chart-bar me-1"></i>Compare
+                    </a>
+                    <a class="nav-link active" href="{{ url_for('predict_sales') }}">
+                        <i class="fas fa-crystal-ball me-1"></i>Sales Predictor
+                    </a>
+                    <a class="nav-link" href="{{ url_for('logout') }}">
+                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-container">
+        <div class="container main-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show animate-fade-in-up" role="alert">
+                            <i class="fas fa-{{ 'exclamation-circle' if category == 'error' else 'check-circle' }} me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Page Header -->
+            <div class="card-modern scroll-reveal mb-4">
+                <div class="card-header-modern">
+                    <h1 class="mb-2">
+                        <i class="fas fa-crystal-ball me-2"></i>Future Sales Prediction
+                    </h1>
+                    <p class="mb-0 opacity-75">Generate accurate sales forecasts for the next few months using advanced machine learning</p>
+                </div>
+            </div>
+
+            <!-- Prediction Form -->
+            <div class="card-modern scroll-reveal mb-4">
+                <div class="p-4">
+                    <h3 class="mb-3 gradient-text">
+                        <i class="fas fa-cog me-2"></i>Prediction Parameters
+                    </h3>
+                    <form id="predictionForm" class="form-modern">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="form-group">
+                                    <i class="fas fa-store form-icon"></i>
+                                    <input type="text" class="form-control-modern" id="storeId" value="{{ user.store_id }}" readonly style="background-color: #f8f9fa; color: #6c757d;"/>
+                                    <label class="form-label-modern">Store Number</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-group">
+                                    <i class="fas fa-tags form-icon"></i>
+                                    <select class="form-control-modern" id="department" required>
+                                        <option value="">Select Department</option>
+                                        {% for dept in departments %}
+                                        <option value="{{ dept }}">Department {{ dept }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <label for="department" class="form-label-modern">Department</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="form-group">
+                                    <i class="fas fa-calendar form-icon"></i>
+                                    <select class="form-control-modern" id="year" required>
+                                        <option value="">Select Year</option>
+                                        {% for year in years %}
+                                        <option value="{{ year }}">{{ year }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <label for="year" class="form-label-modern">Base Year</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-group">
+                                    <i class="fas fa-clock form-icon"></i>
+                                    <select class="form-control-modern" id="predictionWeeks" required>
+                                        <option value="">Select Period</option>
+                                        <option value="4">Next 4 Weeks</option>
+                                        <option value="8" selected>Next 8 Weeks</option>
+                                        <option value="12">Next 12 Weeks</option>
+                                    </select>
+                                    <label for="predictionWeeks" class="form-label-modern">Prediction Period</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid">
+                            <button type="submit" class="btn-modern" id="predictBtn">
+                                <i class="fas fa-magic me-2"></i>Predict Sales
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="card-modern scroll-reveal mb-4" style="display: none;">
+                <div class="p-4 text-center">
+                    <div class="loading-spinner mb-3"></div>
+                    <h4 class="text-primary">Predicting Sales...</h4>
+                    <p class="text-muted">Please wait while we analyze your data and generate predictions.</p>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" style="display: none;">
+                <!-- Prediction Metrics -->
+                <div class="row mb-4">
+                    <div class="col-md-3 mb-3">
+                        <div class="stats-card scroll-reveal">
+                            <div class="stats-icon sales">
+                                <i class="fas fa-dollar-sign"></i>
+                            </div>
+                            <div class="stats-value" id="totalPredicted">$0.00</div>
+                            <div class="stats-label">Total Predicted Sales</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="stats-card scroll-reveal">
+                            <div class="stats-icon avg">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <div class="stats-value" id="avgWeekly">$0.00</div>
+                            <div class="stats-label">Avg Weekly Sales</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="stats-card scroll-reveal">
+                            <div class="stats-icon growth">
+                                <i class="fas fa-trending-up"></i>
+                            </div>
+                            <div class="stats-value" id="growthPercentage">0%</div>
+                            <div class="stats-label">Growth %</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="stats-card scroll-reveal">
+                            <div class="stats-icon weeks">
+                                <i class="fas fa-calendar-week"></i>
+                            </div>
+                            <div class="stats-value" id="predictionWeeksCount">0</div>
+                            <div class="stats-label">Weeks Predicted</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart Section -->
+                <div class="card-modern scroll-reveal mb-4">
+                    <div class="card-header-modern">
+                        <h3 class="mb-2">
+                            <i class="fas fa-chart-line me-2"></i>Sales Forecast Chart
+                        </h3>
+                        <p class="mb-0 opacity-75">Historical vs Predicted Sales Comparison</p>
+                    </div>
+                    <div class="p-4">
+                        <canvas id="salesChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+
+                <!-- Insights Section -->
+                <div class="card-modern scroll-reveal mb-4">
+                    <div class="p-4">
+                        <h4 class="mb-3 gradient-text">
+                            <i class="fas fa-lightbulb me-2"></i>Prediction Insights
+                        </h4>
+                        <div class="insight-card">
+                            <div class="insight-icon">
+                                <i class="fas fa-brain"></i>
+                            </div>
+                            <div class="insight-content">
+                                <p id="insightText" class="mb-0">Loading insights...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Download Report Section -->
+                <div class="card-modern scroll-reveal mb-4">
+                    <div class="p-4">
+                        <h4 class="mb-3 gradient-text">
+                            <i class="fas fa-download me-2"></i>Export Forecast Report
+                        </h4>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <button class="btn-modern btn-secondary w-100" onclick="downloadReport('pdf')">
+                                    <i class="fas fa-file-pdf me-2"></i>Download PDF Report
+                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <button class="btn-modern btn-success w-100" onclick="downloadReport('excel')">
+                                    <i class="fas fa-file-excel me-2"></i>Download Excel Report
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Back to Dashboard -->
+            <div class="text-center mb-4">
+                <a href="{{ url_for('profile') }}" class="btn-modern btn-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='modern-ui.js') }}"></script>
+    
+    <script>
+        let salesChart = null;
+        let currentPredictionData = null;
+
+        // Form submission
+        document.getElementById('predictionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            predictSales();
+        });
+
+        async function predictSales() {
+            const storeId = document.getElementById('storeId').value;
+            const department = document.getElementById('department').value;
+            const year = document.getElementById('year').value;
+            const predictionWeeks = document.getElementById('predictionWeeks').value;
+
+            if (!storeId || !department || !year || !predictionWeeks) {
+                alert('Please fill in all required fields.');
+                return;
+            }
+
+            // Show loading state
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('predictBtn').disabled = true;
+
+            try {
+                const response = await fetch('/api/predict-future-sales', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        store_id: parseInt(storeId),
+                        department: parseInt(department),
+                        year: parseInt(year),
+                        prediction_weeks: parseInt(predictionWeeks)
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    currentPredictionData = data;
+                    displayResults(data);
+                } else {
+                    throw new Error(data.error || 'Prediction failed');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                document.getElementById('loadingState').style.display = 'none';
+                document.getElementById('predictBtn').disabled = false;
+            }
+        }
+
+        function displayResults(data) {
+            // Update metrics
+            document.getElementById('totalPredicted').textContent = '$' + data.metrics.total_predicted_sales.toLocaleString();
+            document.getElementById('avgWeekly').textContent = '$' + data.metrics.avg_weekly_predicted.toLocaleString();
+            document.getElementById('growthPercentage').textContent = data.metrics.growth_percentage.toFixed(1) + '%';
+            document.getElementById('predictionWeeksCount').textContent = data.metrics.prediction_weeks;
+
+            // Update insight
+            document.getElementById('insightText').textContent = data.insight;
+
+            // Create chart
+            createSalesChart(data.predictions);
+
+            // Show results
+            document.getElementById('resultsSection').style.display = 'block';
+
+            // Animate counters
+            animateCounters();
+        }
+
+        function createSalesChart(predictionData) {
+            const canvas = document.getElementById('salesChart');
+            const ctx = canvas.getContext('2d');
+            
+            // Destroy any existing chart instance bound to this canvas (robust across reloads)
+            const existing = Chart.getChart(canvas);
+            if (existing) {
+                existing.destroy();
+            }
+            if (salesChart) {
+                try { salesChart.destroy(); } catch (e) {}
+            }
+
+            // Combine historical and future data
+            const allDates = [...predictionData.historical.dates, ...predictionData.future.dates];
+            const allSales = [...predictionData.historical.sales, ...predictionData.future.sales];
+            
+            // Create datasets
+            const historicalData = predictionData.historical.sales.map((value, index) => ({
+                x: predictionData.historical.dates[index],
+                y: value
+            }));
+
+            const futureData = predictionData.future.sales.map((value, index) => ({
+                x: predictionData.future.dates[index],
+                y: value
+            }));
+
+            salesChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'Historical Sales',
+                        data: historicalData,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: false,
+                        tension: 0.4
+                    }, {
+                        label: 'Predicted Sales',
+                        data: futureData,
+                        borderColor: '#f093fb',
+                        backgroundColor: 'rgba(240, 147, 251, 0.1)',
+                        borderWidth: 3,
+                        borderDash: [5, 5],
+                        fill: false,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': $' + context.parsed.y.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: {
+                                unit: 'week',
+                                displayFormats: {
+                                    week: 'MMM dd'
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: 'Date'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Weekly Sales ($)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            });
+        }
+
+        function animateCounters() {
+            const counters = document.querySelectorAll('.stats-value');
+            
+            counters.forEach(counter => {
+                const text = counter.textContent;
+                const isPercentage = text.includes('%');
+                const isCurrency = text.includes('$');
+                const isNumber = !isPercentage && !isCurrency;
+                
+                let targetValue;
+                if (isCurrency) {
+                    targetValue = parseFloat(text.replace(/[$,]/g, ''));
+                } else if (isPercentage) {
+                    targetValue = parseFloat(text.replace('%', ''));
+                } else {
+                    targetValue = parseInt(text.replace(/,/g, ''));
+                }
+
+                let current = 0;
+                const increment = targetValue / 60; // 60 frames for smooth animation
+                
+                const timer = setInterval(() => {
+                    current += increment;
+                    if (current >= targetValue) {
+                        current = targetValue;
+                        clearInterval(timer);
+                    }
+                    
+                    if (isCurrency) {
+                        counter.textContent = '$' + Math.floor(current).toLocaleString();
+                    } else if (isPercentage) {
+                        counter.textContent = current.toFixed(1) + '%';
+                    } else {
+                        counter.textContent = Math.floor(current).toLocaleString();
+                    }
+                }, 16);
+            });
+        }
+
+        function downloadReport(format) {
+            if (!currentPredictionData) {
+                alert('No prediction data available to download.');
+                return;
+            }
+
+            // Create a simple report
+            const reportData = {
+                store_id: document.getElementById('storeId').value,
+                department: document.getElementById('department').value,
+                year: document.getElementById('year').value,
+                prediction_weeks: document.getElementById('predictionWeeks').value,
+                metrics: currentPredictionData.metrics,
+                insight: currentPredictionData.insight,
+                generated_at: new Date().toISOString()
+            };
+
+            if (format === 'pdf') {
+                downloadPDFReport(reportData);
+            } else if (format === 'excel') {
+                downloadExcelReport(reportData);
+            }
+        }
+
+        function downloadPDFReport(data) {
+            const content = `
+WALMART STORE SALES PREDICTION REPORT
+=====================================
+
+Store Number: ${data.store_id}
+Department: ${data.department}
+Base Year: ${data.year}
+Prediction Period: ${data.prediction_weeks} weeks
+
+PREDICTION METRICS:
+- Total Predicted Sales: $${data.metrics.total_predicted_sales.toLocaleString()}
+- Average Weekly Sales: $${data.metrics.avg_weekly_predicted.toLocaleString()}
+- Growth Percentage: ${data.metrics.growth_percentage}%
+
+INSIGHTS:
+${data.insight}
+
+Report Generated: ${new Date().toLocaleString()}
+            `;
+
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `walmart_sales_prediction_${data.store_id}_${data.department}_${data.year}.txt`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+        }
+
+        function downloadExcelReport(data) {
+            const csvContent = `Store,Department,Year,Prediction Weeks,Total Predicted Sales,Avg Weekly Sales,Growth %,Insight,Generated At
+${data.store_id},${data.department},${data.year},${data.prediction_weeks},${data.metrics.total_predicted_sales},${data.metrics.avg_weekly_predicted},${data.metrics.growth_percentage},"${data.insight}",${data.generated_at}`;
+
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `walmart_sales_prediction_${data.store_id}_${data.department}_${data.year}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+        }
+
+        // Initialize scroll animations
+        document.addEventListener('DOMContentLoaded', function() {
+            const elements = document.querySelectorAll('.scroll-reveal');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('revealed');
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            elements.forEach(element => {
+                observer.observe(element);
+            });
+        });
+    </script>
+    
+    <style>
+        .insight-card {
+            display: flex;
+            align-items: flex-start;
+            padding: 1.5rem;
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 15px;
+            border: 2px solid rgba(102, 126, 234, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .insight-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.2);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+
+        .insight-icon {
+            width: 50px;
+            height: 50px;
+            background: var(--primary-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            margin-right: 1rem;
+            flex-shrink: 0;
+            font-size: 1.2rem;
+        }
+
+        .insight-content {
+            flex: 1;
+        }
+
+        .insight-content p {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .stats-icon.sales {
+            background: var(--success-gradient);
+        }
+
+        .stats-icon.avg {
+            background: var(--primary-gradient);
+        }
+
+        .stats-icon.growth {
+            background: var(--secondary-gradient);
+        }
+
+        .stats-icon.weeks {
+            background: var(--warning-gradient);
+        }
+
+        #salesChart {
+            max-height: 400px;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(102, 126, 234, 0.1);
+            border-left: 5px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .scroll-reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .scroll-reveal.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</body>
+</html>

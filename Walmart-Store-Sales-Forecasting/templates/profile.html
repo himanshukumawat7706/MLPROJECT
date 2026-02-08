@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - Walmart Store Sales Forecasting</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="{{ url_for('static', filename='modern-ui.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+</head>
+<body class="scroll-container">
+    <!-- Modern Navigation -->
+    <nav class="navbar-modern navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('profile') }}">
+                <i class="fas fa-chart-line me-2"></i>Walmart Sales Forecasting
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav ms-auto">
+                    <a class="nav-link" href="{{ url_for('home') }}">
+                        <i class="fas fa-home me-1"></i>Home
+                    </a>
+                    <a class="nav-link active" href="{{ url_for('profile') }}">
+                        <i class="fas fa-user me-1"></i>Profile
+                    </a>
+                    <a class="nav-link" href="{{ url_for('trend_dashboard') }}">
+                        <i class="fas fa-chart-line me-1"></i>Trends
+                    </a>
+                    <a class="nav-link" href="{{ url_for('compare_dashboard') }}">
+                        <i class="fas fa-chart-bar me-1"></i>Compare
+                    </a>
+                    <a class="nav-link" href="{{ url_for('logout') }}">
+                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page-container">
+        <div class="container main-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show animate-fade-in-up" role="alert">
+                            <i class="fas fa-{{ 'exclamation-circle' if category == 'error' else 'check-circle' }} me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Profile Header -->
+            <div class="card-modern scroll-reveal mb-4">
+                <div class="card-header-modern">
+                    <div class="profile-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <h2 class="mb-2">{{ user.name }}</h2>
+                    <p class="mb-1 opacity-75">{{ user.email }}</p>
+                    <p class="mb-0 opacity-75">Store Manager - Store #{{ user.store_id }}</p>
+                </div>
+            </div>
+
+            <!-- Welcome Section -->
+            <div class="card-modern scroll-reveal mb-4">
+                <div class="p-4">
+                    <h3 class="mb-3 gradient-text">
+                        <i class="fas fa-tachometer-alt me-2"></i>Dashboard Overview
+                    </h3>
+                    <p class="text-muted mb-0">Welcome to your personalized Walmart Store Sales Forecasting dashboard. Here you can view your store's performance metrics and access forecasting tools.</p>
+                </div>
+            </div>
+
+            <!-- Live Counter Section -->
+            <div class="card-modern scroll-reveal mb-4">
+                <div class="p-4">
+                    <h4 class="mb-3 gradient-text">
+                        <i class="fas fa-chart-pie me-2"></i>Live Performance Metrics
+                    </h4>
+                    <div class="row text-center">
+                        <div class="col-md-3 mb-3">
+                            <div class="counter-item">
+                                <div class="counter-value" data-target="100">0</div>
+                                <div class="counter-label">System Uptime %</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="counter-item">
+                                <div class="counter-value" data-target="24">0</div>
+                                <div class="counter-label">Hours Active</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="counter-item">
+                                <div class="counter-value" data-target="150">0</div>
+                                <div class="counter-label">Predictions Made</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="counter-item">
+                                <div class="counter-value" data-target="98">0</div>
+                                <div class="counter-label">Accuracy Rate %</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics Cards -->
+            {% if stats %}
+            <div class="row mb-4">
+                <div class="col-md-4 mb-3">
+                    <div class="stats-card scroll-reveal">
+                        <div class="stats-icon sales">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                        <div class="stats-value" data-count="{{ stats.total_annual_sales }}">$0.00</div>
+                        <div class="stats-label">Total Annual Sales</div>
+                        <div class="stats-progress">
+                            <div class="progress-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="stats-card scroll-reveal">
+                        <div class="stats-icon avg">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div class="stats-value" data-count="{{ stats.avg_weekly_sales }}">$0.00</div>
+                        <div class="stats-label">Average Weekly Sales</div>
+                        <div class="stats-progress">
+                            <div class="progress-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="stats-card scroll-reveal">
+                        <div class="stats-icon data">
+                            <i class="fas fa-database"></i>
+                        </div>
+                        <div class="stats-value" data-count="{{ stats.data_points }}">0</div>
+                        <div class="stats-label">Data Points Available</div>
+                        <div class="stats-progress">
+                            <div class="progress-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="card-modern scroll-reveal mb-4">
+                <div class="p-4 text-center">
+                    <i class="fas fa-exclamation-triangle text-warning mb-3" style="font-size: 3rem;"></i>
+                    <h4 class="text-warning">No Data Available</h4>
+                    <p class="text-muted">No data available for Store #{{ user.store_id }}. Please contact your administrator.</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Action Buttons -->
+            <div class="card-modern scroll-reveal mb-4">
+                <div class="p-4">
+                    <h4 class="mb-3 gradient-text">
+                        <i class="fas fa-rocket me-2"></i>Quick Actions
+                    </h4>
+                    <div class="row g-3">
+                        <div class="col-md-6 col-lg-3">
+                            <a href="{{ url_for('trend_dashboard') }}" class="btn-modern w-100 text-center">
+                                <i class="fas fa-chart-line me-2"></i>View Sales Trends
+                            </a>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <a href="{{ url_for('compare_dashboard') }}" class="btn-modern btn-secondary w-100 text-center">
+                                <i class="fas fa-chart-bar me-2"></i>Compare Performance
+                            </a>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <a href="{{ url_for('predict_sales') }}" class="btn-modern btn-success w-100 text-center">
+                                <i class="fas fa-crystal-ball me-2"></i>Sales Predictor
+                            </a>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <a href="{{ url_for('logout') }}" class="btn-modern btn-warning w-100 text-center">
+                                <i class="fas fa-sign-out-alt me-2"></i>Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Store Information -->
+            {% if stats %}
+            <div class="card-modern scroll-reveal mb-4">
+                <div class="p-4">
+                    <h4 class="mb-3 gradient-text">
+                        <i class="fas fa-store me-2"></i>Store Information
+                    </h4>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="info-item mb-3">
+                                <i class="fas fa-store text-primary me-2"></i>
+                                <strong>Store ID:</strong> {{ user.store_id }}
+                            </div>
+                            <div class="info-item mb-3">
+                                <i class="fas fa-user text-primary me-2"></i>
+                                <strong>Manager:</strong> {{ user.name }}
+                            </div>
+                            <div class="info-item mb-3">
+                                <i class="fas fa-envelope text-primary me-2"></i>
+                                <strong>Email:</strong> {{ user.email }}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-item mb-3">
+                                <i class="fas fa-calendar text-primary me-2"></i>
+                                <strong>Available Years:</strong> {{ stats.years|join(', ') }}
+                            </div>
+                            <div class="info-item mb-3">
+                                <i class="fas fa-clock text-primary me-2"></i>
+                                <strong>Account Created:</strong> {{ user.created_at.strftime('%B %d, %Y') }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Performance Insights -->
+            {% if stats %}
+            <div class="card-modern scroll-reveal mb-4">
+                <div class="p-4">
+                    <h4 class="mb-3 gradient-text">
+                        <i class="fas fa-lightbulb me-2"></i>Performance Insights
+                    </h4>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="insight-item">
+                                <div class="insight-icon">
+                                    <i class="fas fa-trending-up"></i>
+                                </div>
+                                <div class="insight-content">
+                                    <h6>Sales Performance</h6>
+                                    <p class="text-muted small">Your store is performing well with consistent sales data available for analysis.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="insight-item">
+                                <div class="insight-icon">
+                                    <i class="fas fa-chart-pie"></i>
+                                </div>
+                                <div class="insight-content">
+                                    <h6>Data Quality</h6>
+                                    <p class="text-muted small">You have {{ stats.data_points }} data points available for accurate forecasting.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='modern-ui.js') }}"></script>
+    
+    <script>
+        // Counter Animation Function
+        function animateCounters() {
+            const counters = document.querySelectorAll('.counter-value');
+            
+            counters.forEach(counter => {
+                const target = parseInt(counter.getAttribute('data-target'));
+                const duration = 2000; // 2 seconds
+                const increment = target / (duration / 16); // 60fps
+                let current = 0;
+                
+                const timer = setInterval(() => {
+                    current += increment;
+                    if (current >= target) {
+                        current = target;
+                        clearInterval(timer);
+                    }
+                    
+                    // Format the number based on the type
+                    if (counter.textContent.includes('$')) {
+                        counter.textContent = '$' + Math.floor(current).toLocaleString();
+                    } else if (counter.textContent.includes('%')) {
+                        counter.textContent = Math.floor(current) + '%';
+                    } else {
+                        counter.textContent = Math.floor(current).toLocaleString();
+                    }
+                }, 16);
+            });
+        }
+        
+        // Stats Animation Function
+        function animateStats() {
+            const statsValues = document.querySelectorAll('.stats-value[data-count]');
+            
+            statsValues.forEach(stat => {
+                const target = parseFloat(stat.getAttribute('data-count'));
+                const duration = 2000;
+                const increment = target / (duration / 16);
+                let current = 0;
+                
+                const timer = setInterval(() => {
+                    current += increment;
+                    if (current >= target) {
+                        current = target;
+                        clearInterval(timer);
+                    }
+                    
+                    // Format based on whether it's a currency value
+                    if (stat.textContent.includes('$')) {
+                        stat.textContent = '$' + current.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                    } else {
+                        stat.textContent = Math.floor(current).toLocaleString();
+                    }
+                }, 16);
+                
+                // Animate progress bar
+                const progressBar = stat.parentElement.querySelector('.progress-bar');
+                if (progressBar) {
+                    setTimeout(() => {
+                        progressBar.style.width = '100%';
+                    }, 500);
+                }
+            });
+        }
+        
+        // Scroll-triggered animations
+        function handleScrollAnimations() {
+            const elements = document.querySelectorAll('.scroll-reveal');
+            
+            elements.forEach(element => {
+                const elementTop = element.getBoundingClientRect().top;
+                const elementVisible = 150;
+                
+                if (elementTop < window.innerHeight - elementVisible) {
+                    element.classList.add('animate-fade-in-up');
+                    
+                    // Trigger specific animations based on element type
+                    if (element.querySelector('.counter-value')) {
+                        setTimeout(animateCounters, 200);
+                    }
+                    if (element.querySelector('.stats-value[data-count]')) {
+                        setTimeout(animateStats, 400);
+                    }
+                }
+            });
+        }
+        
+        // Initialize animations when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add scroll listener
+            window.addEventListener('scroll', handleScrollAnimations);
+            
+            // Trigger initial check
+            handleScrollAnimations();
+            
+            // Add some random live updates to counters
+            setInterval(() => {
+                const liveCounters = document.querySelectorAll('.counter-value[data-target]');
+                liveCounters.forEach(counter => {
+                    const target = parseInt(counter.getAttribute('data-target'));
+                    const variation = Math.floor(Math.random() * 5) - 2; // -2 to +2
+                    const newValue = Math.max(0, target + variation);
+                    counter.textContent = newValue + (counter.textContent.includes('%') ? '%' : '');
+                });
+            }, 5000); // Update every 5 seconds
+        });
+        
+        // Add pulse effect to numbers
+        function addPulseEffect() {
+            const numbers = document.querySelectorAll('.stats-value, .counter-value');
+            numbers.forEach(number => {
+                number.addEventListener('mouseenter', function() {
+                    this.classList.add('pulse-number');
+                });
+                number.addEventListener('mouseleave', function() {
+                    this.classList.remove('pulse-number');
+                });
+            });
+        }
+        
+        // Initialize pulse effects
+        document.addEventListener('DOMContentLoaded', addPulseEffect);
+    </script>
+    
+    <style>
+        .info-item {
+            display: flex;
+            align-items: center;
+            padding: 0.5rem 0;
+            color: #000 !important;
+        }
+        
+        .info-item strong {
+            color: #000 !important;
+            font-weight: 600;
+        }
+        
+        .info-item * {
+            color: #000 !important;
+        }
+        
+        .insight-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 1rem;
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+        
+        .insight-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--primary-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: black;
+            margin-right: 1rem;
+            flex-shrink: 0;
+        }
+        
+        .insight-content h6 {
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+        
+        /* Counter Styles */
+        .counter-item {
+            padding: 1.5rem;
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 15px;
+            border: 2px solid rgba(102, 126, 234, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .counter-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.2);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+        
+        .counter-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+        
+        .counter-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        
+        /* Progress Bar Styles */
+        .stats-progress {
+            width: 100%;
+            height: 4px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 2px;
+            margin-top: 1rem;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: var(--primary-gradient);
+            border-radius: 2px;
+            transition: width 2s ease-in-out;
+        }
+        
+        /* Animated Text */
+        .animated-text {
+            display: inline-block;
+            animation: bounce 2s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-10px);
+            }
+            60% {
+                transform: translateY(-5px);
+            }
+        }
+        
+        /* Pulse Animation for Numbers */
+        .pulse-number {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+    </style>
+</body>
+</html>

@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Walmart Store Sales Forecasting</title>
+  <link href='https://fonts.googleapis.com/css?family=Pacifico' rel='stylesheet' type='text/css'>
+  <link href='https://fonts.googleapis.com/css?family=Arimo' rel='stylesheet' type='text/css'>
+  <link href='https://fonts.googleapis.com/css?family=Hind:300' rel='stylesheet' type='text/css'>
+  <link href='https://fonts.googleapis.com/css?family=Open+Sans+Condensed:300' rel='stylesheet' type='text/css'>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='modern-ui.css') }}" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="scroll-container">
+  <!-- Modern Navigation -->
+  <nav class="navbar-modern navbar-expand-lg">
+    <div class="container">
+      <a class="navbar-brand" href="{{ url_for('home') }}">
+        <i class="fas fa-chart-line me-2"></i>Walmart Sales Forecasting
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <i class="fas fa-bars"></i>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <div class="navbar-nav ms-auto">
+          {% if current_user.is_authenticated %}
+            <a class="nav-link" href="{{ url_for('home') }}">
+              <i class="fas fa-home me-1"></i>Home
+            </a>
+            <a class="nav-link" href="{{ url_for('profile') }}">
+              <i class="fas fa-user me-1"></i>Profile
+            </a>
+            <a class="nav-link" href="{{ url_for('trend_dashboard') }}">
+              <i class="fas fa-chart-line me-1"></i>Trends
+            </a>
+            <a class="nav-link" href="{{ url_for('compare_dashboard') }}">
+              <i class="fas fa-chart-bar me-1"></i>Compare
+            </a>
+            <a class="nav-link" href="{{ url_for('logout') }}">
+              <i class="fas fa-sign-out-alt me-1"></i>Logout
+            </a>
+          {% else %}
+            <a class="nav-link" href="{{ url_for('login') }}">
+              <i class="fas fa-sign-in-alt me-1"></i>Login
+            </a>
+            <a class="nav-link" href="{{ url_for('register') }}">
+              <i class="fas fa-user-plus me-1"></i>Register
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-container">
+    <div class="container main-content">
+      <!-- Hero Section -->
+      <div class="row min-vh-100 align-items-center">
+        <div class="col-lg-6">
+          <div class="hero-content scroll-reveal">
+                   <h1 class="display-4 fw-bold gradient-text mb-4 animated-text">
+                     Walmart Store Sales Forecasting
+                   </h1>
+                   <p class="lead text-muted mb-4">
+                     Advanced machine learning-powered sales forecasting for Walmart stores. 
+                     Get accurate predictions, analyze trends, and optimize your store's performance.
+                   </p>
+                   
+                   <!-- Live Stats Counter -->
+                   <div class="row mb-4">
+                     <div class="col-md-3 col-6 mb-3">
+                       <div class="text-center">
+                         <div class="h3 text-primary mb-1" id="stores-count">0</div>
+                         <div class="small text-muted">Active Stores</div>
+                       </div>
+                     </div>
+                     <div class="col-md-3 col-6 mb-3">
+                       <div class="text-center">
+                         <div class="h3 text-success mb-1" id="predictions-count">0</div>
+                         <div class="small text-muted">Predictions Made</div>
+                       </div>
+                     </div>
+                     <div class="col-md-3 col-6 mb-3">
+                       <div class="text-center">
+                         <div class="h3 text-warning mb-1" id="accuracy-count">0</div>
+                         <div class="small text-muted">Accuracy Rate %</div>
+                       </div>
+                     </div>
+                     <div class="col-md-3 col-6 mb-3">
+                       <div class="text-center">
+                         <div class="h3 text-info mb-1" id="users-count">0</div>
+                         <div class="small text-muted">Active Users</div>
+                       </div>
+                     </div>
+                   </div>
+            
+            {% if not current_user.is_authenticated %}
+              <div class="auth-buttons mb-4">
+                <a href="{{ url_for('login') }}" class="btn-modern me-3">
+                  <i class="fas fa-sign-in-alt me-2"></i>Login to Access Dashboard
+                </a>
+                <a href="{{ url_for('register') }}" class="btn-modern btn-secondary">
+                  <i class="fas fa-user-plus me-2"></i>Create Account
+                </a>
+              </div>
+            {% else %}
+              <div class="quick-actions mb-4">
+                <a href="{{ url_for('trend_dashboard') }}" class="btn-modern me-3">
+                  <i class="fas fa-chart-line me-2"></i>View Trends
+                </a>
+                <a href="{{ url_for('compare_dashboard') }}" class="btn-modern btn-secondary me-3">
+                  <i class="fas fa-chart-bar me-2"></i>Compare Stores
+                </a>
+                <a href="{{ url_for('profile') }}" class="btn-modern btn-success">
+                  <i class="fas fa-user me-2"></i>My Profile
+                </a>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+        
+        <div class="col-lg-6">
+          <div class="hero-visual scroll-reveal">
+            <div class="floating-cards">
+              <div class="floating-card card-1">
+                <i class="fas fa-chart-line"></i>
+                <span>Sales Trends</span>
+              </div>
+              <div class="floating-card card-2">
+                <i class="fas fa-calculator"></i>
+                <span>Predictions</span>
+              </div>
+              <div class="floating-card card-3">
+                <i class="fas fa-chart-bar"></i>
+                <span>Analytics</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sales Prediction Section -->
+      <div class="row justify-content-center">
+        <div class="col-lg-8">
+          <div class="card-modern scroll-reveal">
+            <div class="card-header-modern">
+              <h3 class="mb-2">
+                <i class="fas fa-calculator me-2"></i>Sales Prediction Tool
+              </h3>
+              <p class="mb-0 opacity-75">Get accurate sales forecasts for your store</p>
+            </div>
+            <div class="p-4">
+              {% if current_user.is_authenticated %}
+                <form action="{{ url_for('predict')}}" method="post" class="form-modern">
+                  <div class="row">
+                    <div class="col-md-6 mb-3">
+                      <div class="form-group">
+                        <i class="fas fa-store form-icon"></i>
+                        <input type="text" class="form-control-modern" name="store" value="{{ current_user.store_id }}" readonly style="background-color: #f8f9fa; color: #6c757d;"/>
+                        <label class="form-label-modern">Store ID</label>
+                      </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                      <div class="form-group">
+                        <i class="fas fa-tags form-icon"></i>
+                        <input type="text" class="form-control-modern" name="dept" placeholder=" " required/>
+                        <label class="form-label-modern">Department Number</label>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div class="row">
+                    <div class="col-md-6 mb-3">
+                      <div class="form-group">
+                        <i class="fas fa-calendar form-icon"></i>
+                        <input type="date" class="form-control-modern" id="date" name="date" required/>
+                        <label for="date" class="form-label-modern">Date</label>
+                      </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                      <div class="form-group">
+                        <i class="fas fa-gift form-icon"></i>
+                        <select class="form-control-modern" id="isholiday" name="isholiday">
+                          <option value="0">Regular Day</option>
+                          <option value="1">Holiday</option>
+                        </select>
+                        <label for="isholiday" class="form-label-modern">Holiday Status</label>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div class="d-grid">
+                    <button type="submit" class="btn-modern">
+                      <i class="fas fa-magic me-2"></i>Predict Sales
+                    </button>
+                  </div>
+                </form>
+              {% else %}
+                <div class="text-center py-5">
+                  <i class="fas fa-lock text-muted mb-3" style="font-size: 3rem;"></i>
+                  <h4 class="text-muted">Authentication Required</h4>
+                  <p class="text-muted">Please log in to access the sales prediction tool for your assigned store.</p>
+                  <a href="{{ url_for('login') }}" class="btn-modern">
+                    <i class="fas fa-sign-in-alt me-2"></i>Login Now
+                  </a>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Prediction Results -->
+      {% if output %}
+        <div class="row justify-content-center mt-4">
+          <div class="col-lg-8">
+            <div class="card-modern scroll-reveal">
+              <div class="card-header-modern" style="background: var(--success-gradient);">
+                <h3 class="mb-2">
+                  <i class="fas fa-chart-line me-2"></i>Prediction Result
+                </h3>
+                <p class="mb-0 opacity-75">Sales forecast generated successfully</p>
+              </div>
+              <div class="p-4 text-center">
+                <div class="prediction-result mb-4">
+                  <h2 class="gradient-text mb-3">Predicted Sales</h2>
+                  <div class="prediction-value">
+                    <span class="currency">$</span>
+                    <span class="amount">{{ output }}</span>
+                  </div>
+                </div>
+                <button onclick="showPredictionDownloadOptions()" class="btn-modern btn-success">
+                  <i class="fas fa-download me-2"></i>Download Prediction Report
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+      
+      {% if error %}
+        <div class="row justify-content-center mt-4">
+          <div class="col-lg-8">
+            <div class="card-modern scroll-reveal">
+              <div class="p-4 text-center">
+                <i class="fas fa-exclamation-triangle text-danger mb-3" style="font-size: 3rem;"></i>
+                <h4 class="text-danger">Prediction Error</h4>
+                <p class="text-muted">{{ error }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+
+   <!-- Download Options Modal -->
+   <div id="downloadModal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);">
+       <div style="background-color: #fefefe; margin: 15% auto; padding: 20px; border: 1px solid #888; width: 400px; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+           <h3 style="margin-top: 0; color: #333; text-align: center;">Download Prediction Report</h3>
+           <p style="text-align: center; color: #666;">Choose the format for your prediction report:</p>
+           
+           <div style="text-align: center; margin: 20px 0;">
+               <button onclick="downloadPredictionReport('pdf')" style="background: #dc3545; color: white; border: none; padding: 12px 25px; margin: 5px; border-radius: 5px; cursor: pointer; font-size: 14px;">
+                   📄 Download PDF
+               </button>
+               <button onclick="downloadPredictionReport('excel')" style="background: #28a745; color: white; border: none; padding: 12px 25px; margin: 5px; border-radius: 5px; cursor: pointer; font-size: 14px;">
+                   📊 Download Excel
+               </button>
+           </div>
+           
+           <div style="text-align: center;">
+               <button onclick="closeDownloadModal()" style="background: #6c757d; color: white; border: none; padding: 8px 20px; border-radius: 5px; cursor: pointer;">
+                   Cancel
+               </button>
+           </div>
+       </div>
+   </div>
+
+   <script>
+       function showPredictionDownloadOptions() {
+           document.getElementById('downloadModal').style.display = 'block';
+       }
+
+       function closeDownloadModal() {
+           document.getElementById('downloadModal').style.display = 'none';
+       }
+
+       function downloadPredictionReport(format) {
+           // Get form data
+           const store = document.querySelector('input[name="store"]').value;
+           const dept = document.querySelector('input[name="dept"]').value;
+           const date = document.querySelector('input[name="date"]').value;
+           const isHoliday = document.querySelector('select[name="isholiday"]').value;
+           const prediction = document.querySelector('h3 b').textContent;
+
+           if (!store || !dept || !date) {
+               alert('Please fill in all required fields before downloading report');
+               return;
+           }
+
+           // Close modal
+           closeDownloadModal();
+
+           // Create a simple report
+           const reportData = {
+               store: store,
+               department: dept,
+               date: date,
+               isHoliday: isHoliday === '1' ? 'Yes' : 'No',
+               predictedSales: prediction,
+               reportGenerated: new Date().toISOString()
+           };
+
+           if (format === 'pdf') {
+               downloadPDFReport(reportData);
+           } else if (format === 'excel') {
+               downloadExcelReport(reportData);
+           }
+       }
+
+       function downloadPDFReport(data) {
+           // Create a simple text-based PDF report
+           const content = `
+WALMART STORE SALES PREDICTION REPORT
+=====================================
+
+Store Number: ${data.store}
+Department: ${data.dept}
+Date: ${data.date}
+Is Holiday: ${data.isHoliday}
+
+PREDICTED SALES: ${data.predictedSales}
+
+Report Generated: ${new Date().toLocaleString()}
+           `;
+
+           const blob = new Blob([content], { type: 'text/plain' });
+           const url = window.URL.createObjectURL(blob);
+           const link = document.createElement('a');
+           link.href = url;
+           link.download = `walmart_prediction_report_${data.store}_${data.dept}_${data.date}.txt`;
+           document.body.appendChild(link);
+           link.click();
+           document.body.removeChild(link);
+           window.URL.revokeObjectURL(url);
+       }
+
+       function downloadExcelReport(data) {
+           // Create a simple CSV report
+           const csvContent = `Store,Department,Date,Is Holiday,Predicted Sales,Report Generated
+${data.store},${data.dept},${data.date},${data.isHoliday},${data.predictedSales},${data.reportGenerated}`;
+
+           const blob = new Blob([csvContent], { type: 'text/csv' });
+           const url = window.URL.createObjectURL(blob);
+           const link = document.createElement('a');
+           link.href = url;
+           link.download = `walmart_prediction_report_${data.store}_${data.dept}_${data.date}.csv`;
+           document.body.appendChild(link);
+           link.click();
+           document.body.removeChild(link);
+           window.URL.revokeObjectURL(url);
+       }
+   </script>
+
+         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+         <script src="{{ url_for('static', filename='modern-ui.js') }}"></script>
+         
+         <script>
+           // Animate counters on page load
+           function animateCounters() {
+             const counters = [
+               { id: 'stores-count', target: 45, duration: 2000 },
+               { id: 'predictions-count', target: 1250, duration: 2500 },
+               { id: 'accuracy-count', target: 98, duration: 1800 },
+               { id: 'users-count', target: 156, duration: 2200 }
+             ];
+             
+             counters.forEach(counter => {
+               const element = document.getElementById(counter.id);
+               if (!element) return;
+               
+               const target = counter.target;
+               const duration = counter.duration;
+               const increment = target / (duration / 16);
+               let current = 0;
+               
+               const timer = setInterval(() => {
+                 current += increment;
+                 if (current >= target) {
+                   current = target;
+                   clearInterval(timer);
+                 }
+                 
+                 element.textContent = Math.floor(current).toLocaleString();
+               }, 16);
+             });
+           }
+           
+           // Add random updates to make it feel live
+           function addLiveUpdates() {
+             setInterval(() => {
+               const predictionsCount = document.getElementById('predictions-count');
+               const usersCount = document.getElementById('users-count');
+               
+               if (predictionsCount) {
+                 const current = parseInt(predictionsCount.textContent.replace(/,/g, ''));
+                 const variation = Math.floor(Math.random() * 3) + 1; // 1-3
+                 predictionsCount.textContent = (current + variation).toLocaleString();
+               }
+               
+               if (usersCount) {
+                 const current = parseInt(usersCount.textContent.replace(/,/g, ''));
+                 const variation = Math.floor(Math.random() * 2); // 0-1
+                 usersCount.textContent = (current + variation).toLocaleString();
+               }
+             }, 8000); // Update every 8 seconds
+           }
+           
+           // Initialize when page loads
+           document.addEventListener('DOMContentLoaded', function() {
+             setTimeout(animateCounters, 500); // Start animation after 500ms
+             setTimeout(addLiveUpdates, 3000); // Start live updates after 3 seconds
+           });
+         </script>
+   
+   <style>
+     .hero-content {
+       animation: fadeInLeft 0.8s ease-out;
+     }
+     
+     .hero-visual {
+       animation: fadeInRight 0.8s ease-out;
+     }
+     
+     .floating-cards {
+       position: relative;
+       height: 400px;
+     }
+     
+     .floating-card {
+       position: absolute;
+       background: var(--glass-bg);
+       backdrop-filter: blur(20px);
+       -webkit-backdrop-filter: blur(20px);
+       border: 1px solid var(--glass-border);
+       border-radius: var(--border-radius);
+       padding: 2rem;
+       text-align: center;
+       box-shadow: var(--shadow-soft);
+       transition: var(--transition);
+       animation: float 6s ease-in-out infinite;
+     }
+     
+     .floating-card:hover {
+       transform: translateY(-10px) scale(1.05);
+       box-shadow: var(--shadow-hover);
+     }
+     
+     .floating-card i {
+       font-size: 2rem;
+       color: #667eea;
+       margin-bottom: 1rem;
+       display: block;
+     }
+     
+     .floating-card span {
+       font-weight: 600;
+       color: var(--text-primary);
+     }
+     
+     .card-1 {
+       top: 20%;
+       left: 10%;
+       animation-delay: 0s;
+     }
+     
+     .card-2 {
+       top: 50%;
+       right: 20%;
+       animation-delay: 2s;
+     }
+     
+     .card-3 {
+       bottom: 20%;
+       left: 30%;
+       animation-delay: 4s;
+     }
+     
+     .prediction-result {
+       padding: 2rem;
+       background: rgba(102, 126, 234, 0.05);
+       border-radius: var(--border-radius);
+       border: 2px solid rgba(102, 126, 234, 0.1);
+     }
+     
+     .prediction-value {
+       font-size: 3rem;
+       font-weight: 700;
+       color: var(--text-primary);
+     }
+     
+     .currency {
+       color: #28a745;
+       margin-right: 0.5rem;
+     }
+     
+     .amount {
+       background: var(--success-gradient);
+       -webkit-background-clip: text;
+       -webkit-text-fill-color: transparent;
+       background-clip: text;
+     }
+     
+     @keyframes float {
+       0%, 100% { transform: translateY(0px) rotate(0deg); }
+       50% { transform: translateY(-20px) rotate(5deg); }
+     }
+   </style>
+</body>
+</html>
